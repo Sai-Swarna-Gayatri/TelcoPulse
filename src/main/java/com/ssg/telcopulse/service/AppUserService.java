@@ -9,9 +9,12 @@ import com.ssg.telcopulse.dto.AppUserResponseDto;
 import com.ssg.telcopulse.dto.LoginRequestDto;
 import com.ssg.telcopulse.model.AppUser;
 import com.ssg.telcopulse.repository.AppUserRepository;
+import com.ssg.telcopulse.security.JwtService;
+
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import com.ssg.telcopulse.exception.DuplicateUserException;
 
@@ -24,13 +27,16 @@ public class AppUserService {
 
     private final AuthenticationManager authenticationManager;
 
+    private final JwtService jwtService;
+
     private static final Logger log = LoggerFactory.getLogger(AppUserService.class);
 
     public AppUserService(AppUserRepository userRepository, PasswordEncoder passwordEncoder,
-            AuthenticationManager authenticationManager) {
+            AuthenticationManager authenticationManager, JwtService jwtService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
+        this.jwtService =  jwtService;
     }
 
     public AppUserResponseDto createUser(AppUserRequestDto request) {
@@ -50,8 +56,12 @@ public class AppUserService {
         return userRepository.existsByUserName(userName);
     }
 
-    public void loginUser(LoginRequestDto request) {
-      Authentication authentication = authenticationManager
+    public String loginUser(LoginRequestDto request) {
+        Authentication authentication = authenticationManager
                 .authenticate(new UsernamePasswordAuthenticationToken(request.userName(), request.password()));
+    
+        UserDetails userDetails = (UserDetails) authentication.getPrincipal();
+        String token =  jwtService.generateToken(userDetails);            
+        return token;              
     }
 }

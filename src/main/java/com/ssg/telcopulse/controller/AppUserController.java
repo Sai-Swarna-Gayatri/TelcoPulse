@@ -29,10 +29,10 @@ public class AppUserController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<Void> loginUser(@RequestBody LoginRequestDto request)
+    public ResponseEntity<String> loginUser(@RequestBody LoginRequestDto request)
     {
-        appUserService.loginUser(request);
-        return ResponseEntity.ok().build();
+        String jwtToken=appUserService.loginUser(request);
+        return ResponseEntity.ok(jwtToken);
     }
 
 }
