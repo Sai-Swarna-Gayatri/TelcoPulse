@@ -1,4 +1,4 @@
-package com.ssg.telcopulse.service;
+package com.ssg.telcopulse.security;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

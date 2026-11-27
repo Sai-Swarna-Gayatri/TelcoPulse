@@ -95,6 +95,14 @@ public class GlobalExceptionHandler {
 
     }
 
+    @ExceptionHandler(RefreshTokenException.class)
+    public ResponseEntity<SubscriberErrorResponse> handleRefreshTokenException(RefreshTokenException ex)
+    {
+        log.warn("Refresh Token Exceptions " ,ex.getMessage());
+        SubscriberErrorResponse error = new SubscriberErrorResponse(ex.getMessage(),HttpStatus.UNAUTHORIZED);
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<SubscriberErrorResponse> handleGeneralExceptions(Exception ex)
     {

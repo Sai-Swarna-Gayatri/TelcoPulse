@@ -9,6 +9,9 @@ import org.springframework.web.bind.annotation.RestController;
 import com.ssg.telcopulse.dto.AppUserRequestDto;
 import com.ssg.telcopulse.dto.AppUserResponseDto;
 import com.ssg.telcopulse.dto.LoginRequestDto;
+import com.ssg.telcopulse.dto.LoginResponseDto;
+import com.ssg.telcopulse.dto.RefreshTokenRequestDto;
+import com.ssg.telcopulse.dto.RefreshTokenResponseDto;
 import com.ssg.telcopulse.service.AppUserService;
 import jakarta.validation.Valid;
 
@@ -29,10 +32,19 @@ public class AppUserController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<String> loginUser(@RequestBody LoginRequestDto request)
+    public ResponseEntity<LoginResponseDto> loginUser(@RequestBody LoginRequestDto request)
     {
-        String jwtToken=appUserService.loginUser(request);
-        return ResponseEntity.ok(jwtToken);
+        LoginResponseDto response=appUserService.loginUser(request);
+        return ResponseEntity.ok(response);
     }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<RefreshTokenResponseDto> generateNewToken(@RequestBody @Valid RefreshTokenRequestDto request) 
+    {
+        RefreshTokenResponseDto response = appUserService.generateNewToken(request);
+        
+        return ResponseEntity.ok(response);
+    }
+    
 
 }

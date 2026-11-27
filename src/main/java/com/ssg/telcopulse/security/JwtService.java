@@ -9,7 +9,9 @@ import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j 
 @Service
 public class JwtService {
 
@@ -41,10 +43,12 @@ public class JwtService {
             .verifyWith(secretKey)
             .build()
             .parseSignedClaims(token);
+            log.info("Token validated");
 
             return true;
 
         } catch (JwtException | IllegalArgumentException e) {
+            log.warn("Token is not valid");
             return false;
         }
     }

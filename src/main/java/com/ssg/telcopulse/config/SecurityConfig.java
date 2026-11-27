@@ -13,8 +13,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import com.ssg.telcopulse.security.CustomUserDetailsService;
 import com.ssg.telcopulse.security.JwtAuthenticationFilter;
-import com.ssg.telcopulse.service.CustomUserDetailsService;
 
 @Configuration 
 public class SecurityConfig {
@@ -31,13 +31,15 @@ public class SecurityConfig {
         http.csrf(csrf->csrf.disable())
         .authorizeHttpRequests(auth->auth
             .requestMatchers("/api/v1/auth/**").permitAll()
+            .requestMatchers("/h2-console/**").permitAll()
             .anyRequest().authenticated())
+        .headers(headers ->headers.frameOptions(frame -> frame.disable()))
         .sessionManagement(session->session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
         .exceptionHandling(exception->exception.authenticationEntryPoint
                         (new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
        
-            return http.build();      
+        return http.build();      
     }
 
     @Bean 

@@ -7,16 +7,23 @@ import com.ssg.telcopulse.dto.AppUserMapper;
 import com.ssg.telcopulse.dto.AppUserRequestDto;
 import com.ssg.telcopulse.dto.AppUserResponseDto;
 import com.ssg.telcopulse.dto.LoginRequestDto;
+import com.ssg.telcopulse.dto.LoginResponseDto;
 import com.ssg.telcopulse.model.AppUser;
+import com.ssg.telcopulse.model.RefreshToken;
 import com.ssg.telcopulse.repository.AppUserRepository;
 import com.ssg.telcopulse.security.JwtService;
-
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import com.ssg.telcopulse.exception.DuplicateUserException;
+import com.ssg.telcopulse.security.RefreshTokenService;
+import com.ssg.telcopulse.dto.RefreshTokenRequestDto;
+import com.ssg.telcopulse.dto.RefreshTokenResponseDto;
+
 
 @Service
 public class AppUserService {
@@ -29,14 +36,17 @@ public class AppUserService {
 
     private final JwtService jwtService;
 
+    private final RefreshTokenService refreshTokenService;
+
     private static final Logger log = LoggerFactory.getLogger(AppUserService.class);
 
     public AppUserService(AppUserRepository userRepository, PasswordEncoder passwordEncoder,
-            AuthenticationManager authenticationManager, JwtService jwtService) {
+            AuthenticationManager authenticationManager, JwtService jwtService, RefreshTokenService refreshTokenService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtService =  jwtService;
+        this.refreshTokenService = refreshTokenService;
     }
 
     public AppUserResponseDto createUser(AppUserRequestDto request) {
@@ -56,12 +66,34 @@ public class AppUserService {
         return userRepository.existsByUserName(userName);
     }
 
-    public String loginUser(LoginRequestDto request) {
+    public LoginResponseDto loginUser(LoginRequestDto request) {
         Authentication authentication = authenticationManager
                 .authenticate(new UsernamePasswordAuthenticationToken(request.userName(), request.password()));
-    
+        log.info("Authentication successful");
+                
         UserDetails userDetails = (UserDetails) authentication.getPrincipal();
-        String token =  jwtService.generateToken(userDetails);            
-        return token;              
+        String jwtToken =  jwtService.generateToken(userDetails);  
+        
+        AppUser appUser = userRepository.findByUserName(userDetails.getUsername())
+       .orElseThrow(()->new UsernameNotFoundException("User not found with userName "+ userDetails.getUsername()));
+
+        RefreshToken refreshToken = refreshTokenService.createRefreshToken(appUser);
+
+        LoginResponseDto response = new LoginResponseDto(jwtToken,refreshToken.getRawToken());
+        return response;              
+    }
+
+    public RefreshTokenResponseDto generateNewToken(RefreshTokenRequestDto request)
+    {
+        AppUser appUser = refreshTokenService.getNewJwtToken(request.refreshToken());
+
+        UserDetails user = User.withUsername(appUser.getUserName())
+                .password(appUser.getPassword())
+                .roles(appUser.getRole().toString())
+                .build();
+
+        String newToken = jwtService.generateToken(user);
+
+        return new RefreshTokenResponseDto(newToken);
     }
 }
