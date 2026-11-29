@@ -23,6 +23,7 @@ import com.ssg.telcopulse.model.SubscriberStatus;
 import com.ssg.telcopulse.repository.specification.SubscriberSpecification;
 import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @Service
 public class SubscriberService {
@@ -91,6 +92,7 @@ public class SubscriberService {
             }
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','USER')")
     public SubscriberResponseDto getSubscriberById(Long id) {
         log.info("Searching for subscriber with id {} ", id);
         Subscriber subscriber = subscriberRepository.findById(id)
@@ -98,6 +100,7 @@ public class SubscriberService {
         return SubscriberMapper.toDto(subscriber);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteSubscriberById(Long id) {
         Subscriber existingSubscriber = subscriberRepository.findById(id)
                 .orElseThrow(() -> new SubscriberNotFoundException(id));

@@ -2,10 +2,12 @@ package com.ssg.telcopulse.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -17,6 +19,7 @@ import com.ssg.telcopulse.security.CustomUserDetailsService;
 import com.ssg.telcopulse.security.JwtAuthenticationFilter;
 
 @Configuration 
+@EnableMethodSecurity 
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
@@ -32,12 +35,18 @@ public class SecurityConfig {
         .authorizeHttpRequests(auth->auth
             .requestMatchers("/api/v1/auth/**").permitAll()
             .requestMatchers("/h2-console/**").permitAll()
+            .requestMatchers(HttpMethod.GET,"/api/v1/subscribers/**").hasAnyRole("USER","ADMIN")
+            .requestMatchers(HttpMethod.POST,"/api/v1/subscribers/**").hasRole("ADMIN")
+            .requestMatchers(HttpMethod.DELETE,"/api/v1/subscribers/**").hasRole("ADMIN")
+            .requestMatchers(HttpMethod.PUT,"/api/v1/subscribers/**").hasRole("ADMIN")
             .anyRequest().authenticated())
         .headers(headers ->headers.frameOptions(frame -> frame.disable()))
         .sessionManagement(session->session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
-        .exceptionHandling(exception->exception.authenticationEntryPoint
-                        (new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
+        .exceptionHandling(exception -> exception.authenticationEntryPoint(
+                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                 .accessDeniedHandler((request, response, ex) ->
+                        response.setStatus(HttpStatus.FORBIDDEN.value())));
        
         return http.build();      
     }
