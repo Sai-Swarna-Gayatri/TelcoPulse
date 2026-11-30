@@ -1,7 +1,6 @@
 package com.ssg.telcopulse.security;
 
 import java.io.IOException;
-
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -29,7 +28,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
 
                 String header = request.getHeader("Authorization");
-                if(header!=null && header.startsWith("Bearer "))
+                if(header!=null && header.startsWith("Bearer ")  && SecurityContextHolder.getContext().getAuthentication() == null)
                 {
                     String token = header.substring(7);
 

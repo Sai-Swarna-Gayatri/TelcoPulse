@@ -28,11 +28,11 @@ public class CustomUserDetailsService implements UserDetailsService{
        AppUser appUser = appUserRepository.findByUserName(username)
        .orElseThrow(()->new UsernameNotFoundException("User not found with userName "+ username));
 
-       UserDetails user = User.withUsername(appUser.getUserName())
+     /*   UserDetails user = User.withUsername(appUser.getUserName())
                 .password(appUser.getPassword())
                 .roles(appUser.getRole().toString())
-                .build();
+                .build();  */
 
-        return user;
+        return new CustomUserDetails(appUser);
     }
 }

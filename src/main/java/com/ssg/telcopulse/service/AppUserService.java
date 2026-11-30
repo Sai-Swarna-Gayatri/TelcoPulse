@@ -3,6 +3,7 @@ package com.ssg.telcopulse.service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+
 import com.ssg.telcopulse.dto.AppUserMapper;
 import com.ssg.telcopulse.dto.AppUserRequestDto;
 import com.ssg.telcopulse.dto.AppUserResponseDto;
@@ -12,6 +13,7 @@ import com.ssg.telcopulse.model.AppUser;
 import com.ssg.telcopulse.model.RefreshToken;
 import com.ssg.telcopulse.repository.AppUserRepository;
 import com.ssg.telcopulse.security.JwtService;
+
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -19,10 +21,12 @@ import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
 import com.ssg.telcopulse.exception.DuplicateUserException;
 import com.ssg.telcopulse.security.RefreshTokenService;
 import com.ssg.telcopulse.dto.RefreshTokenRequestDto;
 import com.ssg.telcopulse.dto.RefreshTokenResponseDto;
+import com.ssg.telcopulse.security.CustomUserDetails;
 
 
 @Service
@@ -71,13 +75,10 @@ public class AppUserService {
                 .authenticate(new UsernamePasswordAuthenticationToken(request.userName(), request.password()));
         log.info("Authentication successful");
                 
-        UserDetails userDetails = (UserDetails) authentication.getPrincipal();
+        CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
         String jwtToken =  jwtService.generateToken(userDetails);  
         
-        AppUser appUser = userRepository.findByUserName(userDetails.getUsername())
-       .orElseThrow(()->new UsernameNotFoundException("User not found with userName "+ userDetails.getUsername()));
-
-        RefreshToken refreshToken = refreshTokenService.createRefreshToken(appUser);
+        RefreshToken refreshToken = refreshTokenService.createRefreshToken(userDetails.getAppUser());
 
         LoginResponseDto response = new LoginResponseDto(jwtToken,refreshToken.getRawToken());
         return response;              
@@ -87,11 +88,12 @@ public class AppUserService {
     {
         AppUser appUser = refreshTokenService.getNewJwtToken(request.refreshToken());
 
-        UserDetails user = User.withUsername(appUser.getUserName())
+       /* UserDetails user = User.withUsername(appUser.getUserName())
                 .password(appUser.getPassword())
                 .roles(appUser.getRole().toString())
-                .build();
+                .build(); */ 
 
+        CustomUserDetails user = new CustomUserDetails(appUser);
         String newToken = jwtService.generateToken(user);
 
         return new RefreshTokenResponseDto(newToken);

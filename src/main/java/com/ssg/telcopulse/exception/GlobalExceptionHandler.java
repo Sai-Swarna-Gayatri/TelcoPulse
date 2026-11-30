@@ -8,6 +8,7 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -103,10 +104,19 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
     }
 
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<SubscriberErrorResponse> handleAccessDeniedException(AccessDeniedException ex)
+    {
+        log.warn("Authorization failed " ,ex.getMessage());
+        SubscriberErrorResponse error = new SubscriberErrorResponse(ex.getMessage(),HttpStatus.FORBIDDEN);
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+    }
+
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<SubscriberErrorResponse> handleGeneralExceptions(Exception ex)
     {
-        log.error("An unexpected internal error occurred", ex);
+        log.error("An unexpected internal error occurred ", ex);
         log.debug("Error class " ,ex.getClass().getName());
         SubscriberErrorResponse error = new SubscriberErrorResponse("An unexpected error occurred.",HttpStatus.INTERNAL_SERVER_ERROR);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
