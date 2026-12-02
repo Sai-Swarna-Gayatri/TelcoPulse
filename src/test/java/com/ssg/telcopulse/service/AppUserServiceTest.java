@@ -38,7 +38,7 @@ public class AppUserServiceTest {
     void shouldCreateUser_success()
     {
         Long id = 100L;
-        AppUserRequestDto request = new AppUserRequestDto("TestUserA", "testPassw0rd@1",UserRole.USER);
+        AppUserRequestDto request = new AppUserRequestDto("TestUserA", "testPassw0rd@1","+14045550199");
 
         when(appUserRepository.existsByUserName(request.userName())).thenReturn(false);
         
@@ -64,7 +64,7 @@ public class AppUserServiceTest {
     @Test
     void shouldCreateUser_duplicateUser()
     {
-        AppUserRequestDto request = new AppUserRequestDto("TestUserA", "testPassw0rd@12",UserRole.USER);
+        AppUserRequestDto request = new AppUserRequestDto("TestUserA", "testPassw0rd@12","+14045550199");
 
         when(appUserRepository.existsByUserName(request.userName())).thenReturn(true);
 

@@ -12,6 +12,7 @@ import com.ssg.telcopulse.dto.LoginRequestDto;
 import com.ssg.telcopulse.dto.LoginResponseDto;
 import com.ssg.telcopulse.dto.RefreshTokenRequestDto;
 import com.ssg.telcopulse.dto.RefreshTokenResponseDto;
+import com.ssg.telcopulse.dto.AppUserOtpVerificationRequestDto;
 import com.ssg.telcopulse.service.AppUserService;
 import jakarta.validation.Valid;
 
@@ -29,6 +30,12 @@ public class AppUserController {
     public ResponseEntity<AppUserResponseDto> createUser(@RequestBody @Valid AppUserRequestDto userDto)
     {
         return ResponseEntity.status(HttpStatus.CREATED).body(appUserService.createUser(userDto));
+    }
+
+    @PostMapping("/verify-otp")
+    public ResponseEntity<String> verifyOtp(@RequestBody @Valid AppUserOtpVerificationRequestDto request)
+    {
+        return ResponseEntity.ok(appUserService.verifyOtp(request));
     }
 
     @PostMapping("/login")

@@ -7,4 +7,9 @@ public class SubscriberNotFoundException extends RuntimeException{
         super("Subscriber with ID " + id +" not found");
     }
 
+    public SubscriberNotFoundException(String msisdn)
+    {
+        super("Subscriber with msisdn " + msisdn + " not found");
+    }
+
 }

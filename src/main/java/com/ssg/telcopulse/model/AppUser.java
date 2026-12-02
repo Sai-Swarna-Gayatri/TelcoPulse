@@ -24,26 +24,38 @@ public class AppUser extends Auditable {
 
     @Id
     @GeneratedValue(strategy=GenerationType.SEQUENCE)
-    Long id;
+    private Long id;
 
     @Column(name="user_name", nullable=false,unique=true)
-    String userName;
+    private String userName;
 
     @Column(nullable=false)
-    String password;
+    private String password;
      
     @Column(nullable=false)
     @Enumerated(EnumType.STRING)
-    UserRole role;
+    private UserRole role;
 
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name="subscriber_id", unique=true)
-    Subscriber subscriber;
+    private Subscriber subscriber;
 
-    public AppUser(String userName, String password, UserRole role) {
+    @Column(name="phone_verified" , nullable=false)
+    private boolean phoneVerified = false;
+
+    //For Admin
+    public AppUser(String userName, String password) {
         this.userName = userName;
         this.password = password;
-        this.role = role;
+        this.subscriber = null;
+    }
+
+    //For User
+    public AppUser(String userName, String password, Subscriber subscriber) {
+        this.userName = userName;
+        this.password = password;
+        this.role = UserRole.USER;
+        this.subscriber = subscriber;
     }
 
     

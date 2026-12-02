@@ -21,7 +21,7 @@ public class AppUserRepositoryTest {
     @Test
     void shouldReturnTrue_whenUsernameExists()
     {
-        AppUser user = new AppUser("Test UserA","testPassw0rd",UserRole.USER);
+        AppUser user = new AppUser("AdminUSerA","testPassw0rd");
         appUserRepository.save(user);
 
         assertTrue(appUserRepository.existsByUserName(user.getUserName()));

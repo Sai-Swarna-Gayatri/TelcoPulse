@@ -34,7 +34,7 @@ public class AppUserControllerTest {
     void shouldCreateUser_success() throws Exception
     {
         Long id = 100L;
-        AppUserRequestDto request = new AppUserRequestDto("TestUserA", "testPassw0rd@1",UserRole.USER);
+        AppUserRequestDto request = new AppUserRequestDto("TestUserA", "testPassw0rd@1","+14045550199");
 
         AppUserResponseDto response = new AppUserResponseDto(id, "TestUserA",UserRole.USER);
 
@@ -55,7 +55,7 @@ public class AppUserControllerTest {
     void shouldCreateUser_duplicateUser() throws Exception
     {
         Long id = 100L;
-        AppUserRequestDto request = new AppUserRequestDto("TestUserA", "testPassw0rd@123",UserRole.USER);
+        AppUserRequestDto request = new AppUserRequestDto("TestUserA", "testPassw0rd@123","+14045550199");
 
         when(appUserService.createUser(request)).thenThrow(DuplicateUserException.class);
 
