@@ -4,13 +4,11 @@ import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -19,7 +17,12 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import org.mockito.ArgumentCaptor;
 import com.ssg.telcopulse.dto.SubscriberWithAddonPackageResponseDto;
@@ -32,8 +35,10 @@ import com.ssg.telcopulse.exception.SubscriberNotFoundException;
 import com.ssg.telcopulse.model.AddonPackage;
 import com.ssg.telcopulse.model.Subscriber;
 import com.ssg.telcopulse.model.SubscriberStatus;
+import com.ssg.telcopulse.model.UserRole;
 import com.ssg.telcopulse.repository.AddonPackageRepository;
 import com.ssg.telcopulse.repository.SubscriberRepository;
+import com.ssg.telcopulse.security.CustomUserDetails;
 
 @ExtendWith(MockitoExtension.class)
 public class SubscriberServiceTest {
@@ -48,12 +53,37 @@ public class SubscriberServiceTest {
       private SubscriberService subscriberService;
 
 
+      private void setUpSecurityContext(UserRole role)
+      {
+            CustomUserDetails userDetails = mock(CustomUserDetails.class);
 
-    @Test
+            when(userDetails.getRole()).thenReturn(role);
+
+            Authentication authentication =
+                  new UsernamePasswordAuthenticationToken(
+                userDetails, null, userDetails.getAuthorities());
+
+            SecurityContext securityContext = mock(SecurityContext.class);
+
+            when(securityContext.getAuthentication()).thenReturn(authentication);
+
+            SecurityContextHolder.setContext(securityContext);
+      }
+
+
+      @AfterEach
+      void clearSecurityContext() {
+            SecurityContextHolder.clearContext();
+      }
+
+      @Test
       void shouldGetSubscriberById_Exists()
       {
             //Stubbing
             Long subscriberId = 1L;
+
+            setUpSecurityContext(UserRole.ADMIN);
+
             Subscriber subscriberMock = new Subscriber("Alice Bob","+1234567890","Premium",SubscriberStatus.ACTIVE);
 
             when(subscriberRepository.findById(subscriberId)).thenReturn(Optional.of(subscriberMock));
@@ -75,6 +105,8 @@ public class SubscriberServiceTest {
       {
             //Stubbing
             Long subscriberId = 10L;
+
+            setUpSecurityContext(UserRole.ADMIN);
 
             when(subscriberRepository.findById(subscriberId)).thenReturn(Optional.empty());
 
@@ -422,14 +454,4 @@ public class SubscriberServiceTest {
             verify(subscriberRepository,never()).save(any(Subscriber.class));
 
       }
-
-
-
-
-
-
-
-
-
-
 }

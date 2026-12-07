@@ -1,5 +1,6 @@
 package com.ssg.telcopulse.config;
 
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -9,6 +10,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,6 +21,7 @@ import com.ssg.telcopulse.security.CustomUserDetailsService;
 import com.ssg.telcopulse.security.JwtAuthenticationFilter;
 
 @Configuration 
+@EnableWebSecurity
 @EnableMethodSecurity 
 public class SecurityConfig {
 
@@ -29,7 +32,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http)
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception
     {
         http.csrf(csrf->csrf.disable())
         .authorizeHttpRequests(auth->auth
@@ -71,5 +74,16 @@ public class SecurityConfig {
     {
         return configuration.getAuthenticationManager();
     } 
+
+    @Bean
+public FilterRegistrationBean<JwtAuthenticationFilter> jwtFilterRegistration(
+        JwtAuthenticationFilter filter) {
+
+    FilterRegistrationBean<JwtAuthenticationFilter> registration =
+            new FilterRegistrationBean<>(filter);
+
+    registration.setEnabled(false);
+    return registration;
+}
 
 }

@@ -14,12 +14,17 @@ import static org.mockito.Mockito.verify;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import static org.mockito.ArgumentMatchers.argThat;
+import java.util.Optional;
 import com.ssg.telcopulse.dto.AppUserRequestDto;
 import com.ssg.telcopulse.dto.AppUserResponseDto;
 import com.ssg.telcopulse.exception.DuplicateUserException;
 import com.ssg.telcopulse.model.AppUser;
+import com.ssg.telcopulse.model.Subscriber;
+import com.ssg.telcopulse.model.SubscriberStatus;
 import com.ssg.telcopulse.model.UserRole;
 import com.ssg.telcopulse.repository.AppUserRepository;
+import com.ssg.telcopulse.repository.SubscriberRepository;
+import com.ssg.telcopulse.integration.twilio.TwilioOtpService;
 
 @ExtendWith(MockitoExtension.class) 
 public class AppUserServiceTest {
@@ -27,21 +32,35 @@ public class AppUserServiceTest {
     @Mock 
     private AppUserRepository appUserRepository;
 
+    @Mock 
+    private SubscriberRepository subscriberRepository;
+
     @Mock
     private PasswordEncoder passwordEncoder;
 
     @InjectMocks 
     private AppUserService appUserService;
 
+    @Mock
+    private TwilioOtpService twilioService;
+
 
     @Test
     void shouldCreateUser_success()
     {
         Long id = 100L;
+
+        Long subscriberId = 1L;
+
+        Subscriber subscriberMock = new Subscriber("Alice Bob","+14045550199","Premium",SubscriberStatus.ACTIVE);
+        subscriberMock.setId(subscriberId);
+
         AppUserRequestDto request = new AppUserRequestDto("TestUserA", "testPassw0rd@1","+14045550199");
 
+        when(subscriberRepository.findByMsisdn(request.msisdn())).thenReturn(Optional.of(subscriberMock));
         when(appUserRepository.existsByUserName(request.userName())).thenReturn(false);
-        
+        when(appUserRepository.existsBySubscriber_Id(subscriberId)).thenReturn(false);
+
         when(passwordEncoder.encode(request.password())).thenReturn("encodedPassword");
 
         when(appUserRepository.save(any(AppUser.class))).thenAnswer(invocation -> 
@@ -49,6 +68,8 @@ public class AppUserServiceTest {
                 userToCreate.setId(id);
                 return userToCreate;      
          });
+
+         when(twilioService.sendOtp(request.msisdn())).thenReturn("approved");
    
         AppUserResponseDto response = appUserService.createUser(request);
         assertEquals("TestUserA",response.userName());

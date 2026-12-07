@@ -48,6 +48,7 @@ public class AppUser extends Auditable {
         this.userName = userName;
         this.password = password;
         this.subscriber = null;
+        this.role = UserRole.ADMIN;
     }
 
     //For User

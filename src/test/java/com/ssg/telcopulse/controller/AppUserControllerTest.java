@@ -8,6 +8,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.mockito.Mockito.when;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -16,25 +17,32 @@ import com.ssg.telcopulse.dto.AppUserResponseDto;
 import com.ssg.telcopulse.exception.DuplicateUserException;
 import com.ssg.telcopulse.model.UserRole;
 import com.ssg.telcopulse.service.AppUserService;
+import com.ssg.telcopulse.security.JwtService;
 import tools.jackson.databind.json.JsonMapper;
 
 @WebMvcTest(AppUserController.class)
 public class AppUserControllerTest {
 
     @Autowired
-    MockMvc mockMvc;
+    private MockMvc mockMvc;
 
     @Autowired 
-    JsonMapper jsonMapper;
+    private JsonMapper jsonMapper;
 
     @MockitoBean
-    AppUserService appUserService;
+    private AppUserService appUserService;
+
+    //Mocking beans required by JWT filter
+    @MockitoBean
+    private JwtService jwtService;
+    @MockitoBean
+    private UserDetailsService userDetailsService;
     
     @Test 
     void shouldCreateUser_success() throws Exception
     {
         Long id = 100L;
-        AppUserRequestDto request = new AppUserRequestDto("TestUserA", "testPassw0rd@1","+14045550199");
+        AppUserRequestDto request = new AppUserRequestDto("TestUserA", "Passw0rd@1","+14045550199");
 
         AppUserResponseDto response = new AppUserResponseDto(id, "TestUserA",UserRole.USER);
 
@@ -55,7 +63,7 @@ public class AppUserControllerTest {
     void shouldCreateUser_duplicateUser() throws Exception
     {
         Long id = 100L;
-        AppUserRequestDto request = new AppUserRequestDto("TestUserA", "testPassw0rd@123","+14045550199");
+        AppUserRequestDto request = new AppUserRequestDto("TestUserA", "Passw0rd@123","+14045550199");
 
         when(appUserService.createUser(request)).thenThrow(DuplicateUserException.class);
 

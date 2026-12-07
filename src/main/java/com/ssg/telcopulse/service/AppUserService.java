@@ -32,7 +32,6 @@ import com.ssg.telcopulse.dto.RefreshTokenResponseDto;
 import com.ssg.telcopulse.security.CustomUserDetails;
 import jakarta.transaction.Transactional;
 import com.ssg.telcopulse.integration.twilio.TwilioOtpService;
-import com.ssg.telcopulse.dto.AppUserOtpVerificationResponseDto;
 import com.ssg.telcopulse.dto.AppUserOtpVerificationRequestDto;
 
 @Service
