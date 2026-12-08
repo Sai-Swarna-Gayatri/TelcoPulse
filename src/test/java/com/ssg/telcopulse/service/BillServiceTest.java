@@ -1,0 +1,122 @@
+package com.ssg.telcopulse.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Collections;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import com.ssg.telcopulse.dto.BillRequestDto;
+import com.ssg.telcopulse.dto.BillResponseDto;
+import com.ssg.telcopulse.dto.BillSummaryDto;
+import com.ssg.telcopulse.exception.SubscriberNotFoundException;
+import com.ssg.telcopulse.model.Bill;
+import com.ssg.telcopulse.model.BillStatus;
+import com.ssg.telcopulse.model.Subscriber;
+import com.ssg.telcopulse.model.SubscriberStatus;
+import com.ssg.telcopulse.repository.BillRepository;
+import com.ssg.telcopulse.repository.SubscriberRepository;
+
+@ExtendWith(MockitoExtension.class)
+class BillServiceTest {
+
+    @Mock
+    private BillRepository billRepository;
+
+    @Mock
+    private SubscriberRepository subscriberRepository;
+
+    @InjectMocks
+    private BillService billService;
+
+    @Test
+    void createBill_WhenSubscriberExists_ShouldCreateBill() {
+
+        Long subscriberId = 1L;
+
+        Subscriber subscriber = new Subscriber("New Subscriber","+1234567890","Premium",SubscriberStatus.PENDING);
+        subscriber.setId(subscriberId);
+
+        BillRequestDto request = new BillRequestDto("B1101", new BigDecimal("100.00"),LocalDate.now(),BillStatus.GENERATED);
+
+        when(subscriberRepository.findById(subscriberId)).thenReturn(Optional.of(subscriber));
+
+        when(billRepository.save(any(Bill.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        BillResponseDto result = billService.createBill(subscriberId, request);
+
+        assertNotNull(result);
+
+        ArgumentCaptor<Bill> captor = ArgumentCaptor.forClass(Bill.class);
+
+        verify(billRepository).save(captor.capture());
+
+        assertEquals(subscriber, captor.getValue().getSubscriber());
+
+        verify(subscriberRepository).findById(subscriberId);
+    }
+
+    @Test
+    void createBill_WhenSubscriberDoesNotExist_ShouldThrowException() {
+
+        Long subscriberId = 100L;
+
+        BillRequestDto request = mock(BillRequestDto.class);
+
+        when(subscriberRepository.findById(subscriberId)).thenReturn(Optional.empty());
+
+        assertThrows(SubscriberNotFoundException.class, () -> billService.createBill(subscriberId, request));
+
+        verify(subscriberRepository).findById(subscriberId);
+
+        verify(billRepository, never()).save(any(Bill.class));
+    }
+
+    @Test
+    void getBillsForASubscriber_ShouldReturnBills() {
+
+        Long subscriberId = 1L;
+
+        BillSummaryDto bill1 = mock(BillSummaryDto.class);
+        BillSummaryDto bill2 = mock(BillSummaryDto.class);
+
+        List<BillSummaryDto> bills = List.of(bill1, bill2);
+
+        when(billRepository.findBySubscriberId(subscriberId)).thenReturn(bills);
+
+        List<BillSummaryDto> result = billService.getBillsForASubscriber(subscriberId);
+
+        assertEquals(2, result.size());
+
+        verify(billRepository).findBySubscriberId(subscriberId);
+    }
+
+    @Test
+    void getBillsForASubscriber_WhenNoBillsExist_ShouldReturnEmptyList() {
+
+        Long subscriberId = 1L;
+
+        when(billRepository.findBySubscriberId(subscriberId)).thenReturn(Collections.emptyList());
+
+        List<BillSummaryDto> result = billService.getBillsForASubscriber(subscriberId);
+
+        assertTrue(result.isEmpty());
+
+        verify(billRepository).findBySubscriberId(subscriberId);
+    }
+
+}

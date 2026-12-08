@@ -1,6 +1,7 @@
 package com.ssg.telcopulse.service;
 
 import java.util.List;
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -21,8 +22,13 @@ import com.ssg.telcopulse.repository.AddonPackageRepository;
 import com.ssg.telcopulse.repository.SubscriberRepository;
 import com.ssg.telcopulse.model.SubscriberStatus;
 import com.ssg.telcopulse.repository.specification.SubscriberSpecification;
+import com.ssg.telcopulse.security.CustomUserDetails;
 import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
+import com.ssg.telcopulse.model.UserRole;
 
 @Service
 public class SubscriberService {
@@ -32,7 +38,8 @@ public class SubscriberService {
 
     private static final Logger log = LoggerFactory.getLogger(SubscriberService.class);
 
-    public SubscriberService(SubscriberRepository subscriberRepository, AddonPackageRepository addonPackageRepository) {
+    public SubscriberService(SubscriberRepository subscriberRepository, AddonPackageRepository addonPackageRepository)
+    {
         // constructor injection
         this.subscriberRepository = subscriberRepository;
         this.addonPackageRepository = addonPackageRepository;
@@ -48,6 +55,7 @@ public class SubscriberService {
     }
 
     // Paginated Data
+    @PreAuthorize("hasRole('ADMIN')")
     public Page<SubscriberResponseDto> getAllSubscribers(String name, SubscriberStatus status, String planName,
             String msisdn, Pageable pageable) {
         log.info("Fetching paginated subscribers - Page:{}, Size:{}, Sort:{}", pageable.getPageNumber(),
@@ -91,13 +99,23 @@ public class SubscriberService {
             }
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','USER')")
     public SubscriberResponseDto getSubscriberById(Long id) {
         log.info("Searching for subscriber with id {} ", id);
+
+        CustomUserDetails userDetails = (CustomUserDetails)SecurityContextHolder.getContext().getAuthentication().getPrincipal();     
+        // USER can access only their own subscriber
+        if (userDetails.getRole() == UserRole.USER &&
+            !Objects.equals(userDetails.getSubscriberId(), id)) {
+                throw new AccessDeniedException("You cannot access this subscriber");
+        }
+
         Subscriber subscriber = subscriberRepository.findById(id)
                 .orElseThrow(() -> new SubscriberNotFoundException(id));
         return SubscriberMapper.toDto(subscriber);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteSubscriberById(Long id) {
         Subscriber existingSubscriber = subscriberRepository.findById(id)
                 .orElseThrow(() -> new SubscriberNotFoundException(id));

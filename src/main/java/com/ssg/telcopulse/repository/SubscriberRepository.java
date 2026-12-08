@@ -10,6 +10,7 @@ import java.util.List;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import java.util.Optional;
 
 @Repository
 //JpaRepository<Entity,PrimaryKey Type>
@@ -34,5 +35,7 @@ public interface SubscriberRepository extends JpaRepository<Subscriber, Long> ,J
     List<Subscriber> findAllWithAddOn();
 
     boolean existsByMsisdn(String msisdn);
+
+    Optional<Subscriber> findByMsisdn(String msisdn);
 
 }
