@@ -1,0 +1,64 @@
+
+# Git
+.git/
+.gitignore
+
+# GitHub Actions and CI configuration
+.github/
+
+# Maven build output
+target/
+**/target/
+.mvn/
+mvnw
+mvnw.cmd
+
+# Documentation
+HELP.md
+
+# Logs
+**/logs/
+*.log
+*.gz
+
+# H2 database files
+data/
+*.mv.db
+*.trace.db
+
+# Sonar analysis files
+.sonar/
+.scannerwork/
+
+# IDE files
+.apt_generated/
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache/
+.idea/
+*.iws
+*.iml
+*.ipr
+.vscode/
+
+# NetBeans
+nbproject/private/
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
+
+# Other build output
+build/
+**/build/
+
+# Database backups
+*.dump
+*.backup
+
+# Environment files
+.env
+.env.*
