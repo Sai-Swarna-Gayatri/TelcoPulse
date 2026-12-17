@@ -67,8 +67,8 @@ class RefreshTokenServiceTest {
 
         // Verify expiry
         assertTrue(result.getExpiryDate().isAfter(beforeCreation));
-        assertTrue(result.getExpiryDate().isBefore(
-                afterCreation.plusMillis(EXPIRY)));
+        assertTrue(!result.getExpiryDate().isAfter(
+        afterCreation.plusMillis(EXPIRY)));
 
         assertSame(user, result.getUser());
 

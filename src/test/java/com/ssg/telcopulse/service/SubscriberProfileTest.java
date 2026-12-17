@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -21,14 +22,19 @@ import com.ssg.telcopulse.dto.SubscriberProfileRequestDto;
 import com.ssg.telcopulse.dto.SubscriberProfileResponseDto;
 import com.ssg.telcopulse.exception.SubscriberNotFoundException;
 import com.ssg.telcopulse.model.SubscriberProfile;
+import com.ssg.telcopulse.model.AppUser;
 import com.ssg.telcopulse.model.Subscriber;
 import com.ssg.telcopulse.model.SubscriberStatus;
 import com.ssg.telcopulse.repository.SubscriberProfileRepository;
 import com.ssg.telcopulse.repository.SubscriberRepository;
+import com.ssg.telcopulse.security.CustomUserDetails;
+import org.springframework.security.core.Authentication;
 import java.util.Optional;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 @ExtendWith(MockitoExtension.class)
 public class SubscriberProfileTest {
@@ -41,6 +47,11 @@ public class SubscriberProfileTest {
 
     @InjectMocks
     private SubscriberProfileService subscriberProfileService;
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
 
     @Test
     void getAllSubscriberProfiles_ShouldReturnProfiles() {
@@ -83,6 +94,20 @@ public class SubscriberProfileTest {
         SubscriberProfile profile = new SubscriberProfile("subsemail", "kycId", "test address");
         profile.setId(1L);
 
+        Subscriber subscriber = new Subscriber("New Sub", "+1234567890", "NewPlan", SubscriberStatus.ACTIVE);
+        subscriber.setId(101L);
+        
+        profile.setSubscriber(subscriber);
+
+        AppUser appUser = new AppUser("testuser", "encodedPassword", subscriber);
+
+        CustomUserDetails userDetails = new CustomUserDetails(appUser);
+
+        Authentication authentication = new UsernamePasswordAuthenticationToken(userDetails, null,
+                userDetails.getAuthorities());
+
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+
         when(subscriberProfileRepository.findById(1L)).thenReturn(Optional.of(profile));
 
         SubscriberProfileResponseDto result = subscriberProfileService.getSubscriberProfileById(1L);
@@ -115,6 +140,15 @@ public class SubscriberProfileTest {
 
         Subscriber subscriber = new Subscriber("Test Subscriber", "+12345678", "test Plan", SubscriberStatus.ACTIVE);
         subscriber.setId(subscriberId);
+
+        AppUser appUser = new AppUser("testuser", "encodedPassword", subscriber);
+
+        CustomUserDetails userDetails = new CustomUserDetails(appUser);
+
+        Authentication authentication = new UsernamePasswordAuthenticationToken(userDetails, null,
+                userDetails.getAuthorities());
+
+        SecurityContextHolder.getContext().setAuthentication(authentication);
 
         SubscriberProfileRequestDto request = new SubscriberProfileRequestDto("john@gmail.com", "KYC123",
                 "Atlanta, GA");

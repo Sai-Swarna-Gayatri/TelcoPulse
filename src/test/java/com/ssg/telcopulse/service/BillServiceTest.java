@@ -14,22 +14,28 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Collections;
 import java.util.Optional;
+import org.springframework.security.core.Authentication;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import com.ssg.telcopulse.dto.BillRequestDto;
 import com.ssg.telcopulse.dto.BillResponseDto;
 import com.ssg.telcopulse.dto.BillSummaryDto;
 import com.ssg.telcopulse.exception.SubscriberNotFoundException;
+import com.ssg.telcopulse.model.AppUser;
 import com.ssg.telcopulse.model.Bill;
 import com.ssg.telcopulse.model.BillStatus;
 import com.ssg.telcopulse.model.Subscriber;
 import com.ssg.telcopulse.model.SubscriberStatus;
 import com.ssg.telcopulse.repository.BillRepository;
 import com.ssg.telcopulse.repository.SubscriberRepository;
+import com.ssg.telcopulse.security.CustomUserDetails;
 
 @ExtendWith(MockitoExtension.class)
 class BillServiceTest {
@@ -43,15 +49,30 @@ class BillServiceTest {
     @InjectMocks
     private BillService billService;
 
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
     @Test
     void createBill_WhenSubscriberExists_ShouldCreateBill() {
 
         Long subscriberId = 1L;
 
-        Subscriber subscriber = new Subscriber("New Subscriber","+1234567890","Premium",SubscriberStatus.PENDING);
+        Subscriber subscriber = new Subscriber("New Subscriber", "+1234567890", "Premium", SubscriberStatus.PENDING);
         subscriber.setId(subscriberId);
 
-        BillRequestDto request = new BillRequestDto("B1101", new BigDecimal("100.00"),LocalDate.now(),BillStatus.GENERATED);
+        AppUser appUser = new AppUser("testuser", "encodedPassword", subscriber);
+
+        CustomUserDetails userDetails = new CustomUserDetails(appUser);
+
+        Authentication authentication = new UsernamePasswordAuthenticationToken(userDetails, null,
+                userDetails.getAuthorities());
+
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+
+        BillRequestDto request = new BillRequestDto("B1101", new BigDecimal("100.00"), LocalDate.now(),
+                BillStatus.GENERATED);
 
         when(subscriberRepository.findById(subscriberId)).thenReturn(Optional.of(subscriber));
 
@@ -90,6 +111,17 @@ class BillServiceTest {
     void getBillsForASubscriber_ShouldReturnBills() {
 
         Long subscriberId = 1L;
+        Subscriber subscriber = new Subscriber("New Sub", "+1234567890", "NewPlan", SubscriberStatus.PENDING);
+        subscriber.setId(subscriberId);
+
+        AppUser appUser = new AppUser("testuser", "encodedPassword", subscriber);
+
+        CustomUserDetails userDetails = new CustomUserDetails(appUser);
+
+        Authentication authentication = new UsernamePasswordAuthenticationToken(userDetails, null,
+                userDetails.getAuthorities());
+
+        SecurityContextHolder.getContext().setAuthentication(authentication);
 
         BillSummaryDto bill1 = mock(BillSummaryDto.class);
         BillSummaryDto bill2 = mock(BillSummaryDto.class);
@@ -109,6 +141,18 @@ class BillServiceTest {
     void getBillsForASubscriber_WhenNoBillsExist_ShouldReturnEmptyList() {
 
         Long subscriberId = 1L;
+
+        Subscriber subscriber = new Subscriber("New Sub", "+1234567890", "NewPlan", SubscriberStatus.PENDING);
+        subscriber.setId(subscriberId);
+
+        AppUser appUser = new AppUser("testuser", "encodedPassword", subscriber);
+
+        CustomUserDetails userDetails = new CustomUserDetails(appUser);
+
+        Authentication authentication = new UsernamePasswordAuthenticationToken(userDetails, null,
+                userDetails.getAuthorities());
+
+        SecurityContextHolder.getContext().setAuthentication(authentication);
 
         when(billRepository.findBySubscriberId(subscriberId)).thenReturn(Collections.emptyList());
 
