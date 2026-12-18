@@ -1,8 +1,12 @@
 package com.ssg.telcopulse.service;
 
 import java.util.List;
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import com.ssg.telcopulse.dto.BillMapper;
 import com.ssg.telcopulse.dto.BillRequestDto;
@@ -11,8 +15,10 @@ import com.ssg.telcopulse.dto.BillSummaryDto;
 import com.ssg.telcopulse.exception.SubscriberNotFoundException;
 import com.ssg.telcopulse.model.Bill;
 import com.ssg.telcopulse.model.Subscriber;
+import com.ssg.telcopulse.model.UserRole;
 import com.ssg.telcopulse.repository.BillRepository;
 import com.ssg.telcopulse.repository.SubscriberRepository;
+import com.ssg.telcopulse.security.CustomUserDetails;
 
 @Service 
 public class BillService {
@@ -26,6 +32,7 @@ public class BillService {
         this.subscriberRepository=subscriberRepository;
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     public BillResponseDto createBill(Long subscriberId,BillRequestDto requestBill)
     {
         log.info("Generating new bill for subscriber ID: {}", subscriberId);
@@ -37,10 +44,20 @@ public class BillService {
         return BillMapper.toDto(createdBill);
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','USER')")
     public List<BillSummaryDto> getBillsForASubscriber(Long subscriberId)
     {
         log.info("Fetching all bills for subscriber ID: {}", subscriberId);
-        //Using DTO Porjections to fetch subscriber name and msisdn along with bill details
+
+        //User can access only his bill
+         CustomUserDetails userDetails = (CustomUserDetails)SecurityContextHolder.getContext().getAuthentication().getPrincipal();     
+        // USER can access only their own bills
+        if (userDetails.getRole() == UserRole.USER &&
+            !Objects.equals(userDetails.getSubscriberId(), subscriberId)) {
+                throw new AccessDeniedException("You cannot access someone else's bill");
+        }
+
+        //Using DTO Projections to fetch subscriber name and msisdn along with bill details
         return billRepository.findBySubscriberId(subscriberId);
     }
 

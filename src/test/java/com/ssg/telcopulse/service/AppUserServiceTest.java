@@ -365,4 +365,29 @@ public class AppUserServiceTest {
         verify(twilioService, never()).sendOtp(anyString());
     }
 
+    @Test
+    void createUser_WhenSubscriberIsInactive_ShouldThrowException() {
+
+         String msisdn = "+12345678901";
+         String username = "testuser";
+
+        AppUserRequestDto request = new AppUserRequestDto(username, "password123", msisdn);
+
+        Subscriber subscriber = new Subscriber("Test Subscriber", msisdn, "Premium", SubscriberStatus.INACTIVE);
+        subscriber.setId(1L);
+
+        when(subscriberRepository.findByMsisdn(anyString()))
+                .thenReturn(Optional.of(subscriber));
+
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> appUserService.createUser(request));
+
+        assertEquals(
+                "Inactive subscribers cannot register for an account.",
+                exception.getMessage());
+
+        verify(appUserRepository, never()).save(any(AppUser.class));
+    }
+
 }

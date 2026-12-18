@@ -1,0 +1,43 @@
+name: telcopulse
+
+services:
+    postgres:
+        image: postgres:19.0
+        ports:
+          - "5433:5432"
+        environment: 
+          POSTGRES_DB: telcopulse_db
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: "${DOCKER_DB_PASSWORD:?Set DOCKER_DB_PASSWORD}"
+        restart: unless-stopped
+        volumes: 
+          - telcopulse_postgres_data:/var/lib/postgresql
+        healthcheck:
+          test: ["CMD-SHELL", "pg_isready -U postgres -d telcopulse_db"]
+          interval: 10s
+          timeout: 5s
+          retries: 5
+
+    app:
+        build:
+          context: .
+          dockerfile: Dockerfile
+        image: telcopulse:1.0
+        ports: 
+          - "8080:8080"
+        environment:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/telcopulse_db
+          DB_PASSWORD: "${DOCKER_DB_PASSWORD:?Set DOCKER_DB_PASSWORD}"
+          JWT_TOKEN: "${JWT_TOKEN:?Set JWT_TOKEN}"
+          TWILIO_ACCOUNT_SID: "${TWILIO_ACCOUNT_SID:?Set TWILIO_ACCOUNT_SID}"
+          TWILIO_AUTH_TOKEN: "${TWILIO_AUTH_TOKEN:?Set TWILIO_AUTH_TOKEN}"
+          TWILIO_VERIFY_SERVICE_SID: "${TWILIO_VERIFY_SERVICE_SID:?Set TWILIO_VERIFY_SERVICE_SID}"
+        restart: unless-stopped
+        depends_on:
+          postgres:
+            condition: service_healthy
+        
+volumes:
+    telcopulse_postgres_data:
+        external: true
+        name: telcopulse_postgres_data

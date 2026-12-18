@@ -9,6 +9,7 @@ import com.ssg.telcopulse.dto.LoginRequestDto;
 import com.ssg.telcopulse.dto.LoginResponseDto;
 import com.ssg.telcopulse.model.AppUser;
 import com.ssg.telcopulse.model.Subscriber;
+import com.ssg.telcopulse.model.SubscriberStatus;
 import com.ssg.telcopulse.model.UserRole;
 import com.ssg.telcopulse.model.RefreshToken;
 import com.ssg.telcopulse.repository.AppUserRepository;
@@ -76,8 +77,13 @@ public class AppUserService {
 
         Subscriber subscriber = subscriberRepository.findByMsisdn(request.msisdn())
         .orElseThrow(() -> new SubscriberNotFoundException(request.msisdn()));
-        
+
         log.debug("Msisdn belongs to subscriber with id {} ",subscriber.getId());
+
+        if (subscriber.getStatus() == SubscriberStatus.INACTIVE) {
+            throw new IllegalStateException("Inactive subscribers cannot register for an account.");
+        }
+        
         if(checkExistingSubscriber(subscriber.getId()))
         {
             throw new DuplicateUserException("An account is already registered with MSISDN " + request.msisdn());
