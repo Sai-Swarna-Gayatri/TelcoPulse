@@ -12,7 +12,7 @@ RUN mvn -B clean package -DskipTests
 
 
 # Stage 2: Run the application
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:21-jre-alpine
 
 WORKDIR /app
 
