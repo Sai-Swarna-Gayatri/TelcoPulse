@@ -5,6 +5,9 @@ import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import com.ssg.telcopulse.dto.SubscriberRequestDto;
@@ -100,6 +103,7 @@ public class SubscriberService {
     }
 
     @PreAuthorize("hasAnyRole('ADMIN','USER')")
+    @Cacheable(cacheNames ="subscriber", key = "#id")
     public SubscriberResponseDto getSubscriberById(Long id) {
         log.info("Searching for subscriber with id {} ", id);
 
@@ -115,6 +119,7 @@ public class SubscriberService {
         return SubscriberMapper.toDto(subscriber);
     }
 
+    @CacheEvict(cacheNames = "subscriber", key ="#id")
     @PreAuthorize("hasRole('ADMIN')")
     public void deleteSubscriberById(Long id) {
         Subscriber existingSubscriber = subscriberRepository.findById(id)
@@ -123,6 +128,7 @@ public class SubscriberService {
         log.info("Deleted subscriber with id {}", id);
     }
 
+    @CachePut(cacheNames = "subscriber" , key = "#id")
     @Transactional
     public SubscriberResponseDto updateSubscriber(Long id, SubscriberRequestDto givenSubscriber) {
        /* 
