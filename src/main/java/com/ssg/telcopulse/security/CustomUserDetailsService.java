@@ -2,6 +2,7 @@ package com.ssg.telcopulse.security;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -21,6 +22,7 @@ public class CustomUserDetailsService implements UserDetailsService{
         this.appUserRepository = appUserRepository;
     }
     
+    @Cacheable(cacheNames = "userDetails" , key = "#username")
     @Override
     public UserDetails loadUserByUsername(String username)
             throws UsernameNotFoundException {
